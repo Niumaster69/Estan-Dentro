@@ -58,3 +58,6 @@
 5. **Compilar y probar en segundo plano** (son minutos) y no revisar mientras corre.
 6. **No investigar en la web lo que ya está en `Documentacion/`** (curva de tensión, tráilers, MetaHuman de Filoxenia).
 7. Las tareas largas de Unreal o Unity, de una vez con un script que termine solo y deje un `.txt` con el resultado.
+8. **Modelo (consultado a KeR, 03-nov):** KeR trabaja con **Sonnet** por defecto (`"model": "sonnet"` en su `settings.json`); TAMAL
+   tiene **Opus**. Para el trabajo de todos los días usar `/model sonnet`, y Opus solo para decisiones difíciles (guion,
+   arquitectura, errores raros). Henry decide si se cambia el modelo por defecto de TAMAL.
