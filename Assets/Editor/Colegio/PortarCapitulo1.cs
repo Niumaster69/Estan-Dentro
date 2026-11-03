@@ -209,7 +209,7 @@ namespace EstanDentro.EditorColegio
                       && b.z > SALON.yMin - 0.4f && b.z < SALON.yMax + 0.4f)) continue;
                 var so = new SerializedObject(pu);
                 so.FindProperty("isLocked").boolValue = true;
-                so.FindProperty("lockedHudMessage").stringValue = "No abre. Está trabada desde afuera.";
+                so.FindProperty("lockedHudMessage").stringValue = "Cerrada con llave. La llave la tiene el profe.";
                 so.ApplyModifiedPropertiesWithoutUndo();
                 trabadas++;
             }

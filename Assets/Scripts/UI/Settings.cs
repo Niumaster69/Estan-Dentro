@@ -14,6 +14,7 @@ namespace EstanDentro.UI
         private const string K_INVERT_Y = "settings_invertY";
         private const string K_BRIGHTNESS = "settings_brightness";
         private const string K_CALIDAD = "settings_calidad";
+        private const string K_PANTALLA = "settings_pantallaCompleta";
 
         public const float DEFAULT_VOLUME = 1.0f;
         public const float DEFAULT_MUSIC_VOLUME = 0.85f;
@@ -141,12 +142,42 @@ namespace EstanDentro.UI
             if (QualitySettings.GetQualityLevel() != q) QualitySettings.SetQualityLevel(q, true);
         }
 
+        /// <summary>Pantalla completa (ventana sin bordes a la resolución del monitor) o ventana. Por defecto: completa.</summary>
+        public static bool PantallaCompleta
+        {
+            get => PlayerPrefs.GetInt(K_PANTALLA, 1) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(K_PANTALLA, value ? 1 : 0);
+                PlayerPrefs.Save();
+                ApplyPantalla();
+            }
+        }
+
+        // las pruebas automáticas (o quien abra el juego con -screen-fullscreen) eligen su propia ventana
+        private static readonly bool pantallaPorComando = System.Array.Exists(System.Environment.GetCommandLineArgs(),
+            a => a == "-screen-fullscreen" || a == "-autoprueba" || a == "-fotosmente");
+
+        private static void ApplyPantalla()
+        {
+            if (Application.isEditor || pantallaPorComando) return;
+            var modo = PantallaCompleta ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+            if (Screen.fullScreenMode == modo) return;
+            if (modo == FullScreenMode.FullScreenWindow)
+            {
+                var r = Screen.currentResolution;
+                Screen.SetResolution(r.width, r.height, modo);
+            }
+            else Screen.SetResolution(Mathf.RoundToInt(Screen.currentResolution.width * 0.75f), Mathf.RoundToInt(Screen.currentResolution.height * 0.75f), modo);
+        }
+
         /// <summary>Aplica todos los settings activos. Llamar al iniciar cada escena.</summary>
         public static void ApplyAll()
         {
             AudioListener.volume = MasterVolume;
             ApplyBrightness();
             ApplyCalidad();
+            ApplyPantalla();
         }
 
         /// <summary>Restaura todos los settings a sus valores por defecto.</summary>
@@ -162,6 +193,7 @@ namespace EstanDentro.UI
             InvertY = DEFAULT_INVERT_Y;
             Brightness = DEFAULT_BRIGHTNESS;
             Calidad = CalidadPorDefecto;
+            PantallaCompleta = true;
         }
 
         /// <summary>Aplica el brillo via RenderSettings.ambientIntensity (afecta luz ambiental).

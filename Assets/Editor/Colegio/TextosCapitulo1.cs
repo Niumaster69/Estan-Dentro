@@ -17,7 +17,7 @@ namespace EstanDentro.EditorColegio
         // ---------- notas ----------
         public const string CuadernoTitulo = "Cuaderno de Mateo";
         public const string Cuaderno =
-            "17 / 05 / 2023\n\nTarea: ejercicios pág. 142.\nExamen el viernes.\n\n" +
+            "17 / 05 / 2016\n\nTarea: ejercicios pág. 142.\nExamen el viernes.\n\n" +
             "(en la esquina, con otra letra:)\n¡Feliz cumple, Mendoza!";
 
         public const string CartaPaTitulo = "Una carta de Pa";

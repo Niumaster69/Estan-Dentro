@@ -251,6 +251,7 @@ namespace EstanDentro.EditorMejoras
             vista.rotation = Quaternion.LookRotation(new Vector3(mira.x, 0f, mira.z));
 
             raiz.gameObject.SetActive(false);
+            HospitalReal.Mover();                                         // fuera del aula: un hospital de verdad
             Debug.Log($"[Mejoras] cuarto del hospital armado en el aula de música (piso en y {yf:F2}), apagado hasta el final");
         }
 

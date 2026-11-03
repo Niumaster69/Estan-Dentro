@@ -193,9 +193,18 @@ namespace EstanDentro.Mente
             var golpe = Resources.Load<AudioClip>("Sonidos/golpe");
             if (golpe) AudioSource.PlayClipAtPoint(golpe, cam.transform.position, 1f);
             yield return new WaitForSeconds(0.9f);
-            Stress.StressSystem.Instance?.Add(1000f);                            // colapso → game over
+            if (Colegio.PuntoControl.Hay) Colegio.PuntoControl.Desmayar();      // despierta en el último punto de control
+            else Stress.StressSystem.Instance?.Add(1000f);                       // sin puntos de control: colapso → game over
             yield return new WaitForSeconds(0.5f);
             jugador.enabled = true; modo = Modo.Fuera; Mostrar(false);
+        }
+
+        /// <summary>Se va y no vuelve en un rato (Mateo se desmayó y despierta en un punto de control).</summary>
+        public void Retirar(float segundos)
+        {
+            StopAllCoroutines();
+            modo = Modo.Fuera; cuandoPuede = Time.time + segundos; Mostrar(false);
+            if (jugador) jugador.enabled = true;
         }
 
         /// <summary>Lejos (7–16 m; en un cuarto chico, en la esquina más lejana, a 3.5 m o más), en el mismo piso, a la vista desde donde está Mateo pero fuera de lo que mira ahora.</summary>

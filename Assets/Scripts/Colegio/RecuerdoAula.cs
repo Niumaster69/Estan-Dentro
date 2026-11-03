@@ -31,6 +31,7 @@ namespace EstanDentro.Colegio
 
         IEnumerator Recordar(Player.PlayerController j)
         {
+            Audio.MusicaCapas.Silencio = true;                 // el aula tiene su propia música (Pa cantando)
             // si llega huyendo de la Pesadilla, el aula la deshace: el recuerdo bonito empieza cuando todo vuelve
             if (Mente.EstadoMente.Actual != Mente.EstadoMente.Estado.Normal)
             {

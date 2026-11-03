@@ -36,7 +36,7 @@ namespace EstanDentro.Mente
         {
             if (pesadilla == enPesadilla) return;
             enPesadilla = pesadilla;
-            foreach (var o in solo) if (o) o.gameObject.SetActive(pesadilla != o.alReves);
+            foreach (var o in solo) if (o && !(o.SeQueda && o.gameObject.activeSelf)) o.gameObject.SetActive(pesadilla != o.alReves);
             if (mapa == null) { mapa = new Dictionary<Material, Material>(); for (int i = 0; i < normales.Length && i < pesadillas.Length; i++) if (normales[i] && pesadillas[i]) mapa[normales[i]] = pesadillas[i]; }
             if (pesadilla)
             {

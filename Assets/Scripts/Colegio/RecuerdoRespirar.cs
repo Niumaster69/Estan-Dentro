@@ -42,10 +42,29 @@ namespace EstanDentro.Colegio
             Interaction.BlackoutEvent b = null;
             while (!(b = Interaction.BlackoutEvent.Instance) || !b.IsBlackedOut) yield return null;
             // lo oscuro primero: unos segundos y que no haya ninguna ventana abierta (la tarjeta de la linterna, la mochila…)
-            yield return new WaitForSeconds(3f);
+            yield return Desesperar();
             float libre = 0f;
             while (libre < 1.5f) { libre = Libre() ? libre + Time.unscaledDeltaTime : 0f; yield return null; }
             yield return Recordar();
+        }
+
+        /// <summary>
+        /// El pico de desesperación (GUION_MAESTRO §2.3): la luz se va, el estrés sube solo y el jugador no tiene con qué
+        /// pararlo (todavía no sabe respirar). Se detiene antes del 80 % para no abrir una Pesadilla: la salida es el recuerdo.
+        /// </summary>
+        IEnumerator Desesperar()
+        {
+            var st = Stress.StressSystem.Instance;
+            string[] piensa = { "No… no veo nada.", "¿Pa? ¡PA!", "No puedo… no puedo respirar…" };
+            for (int i = 0; i < piensa.Length; i++)
+            {
+                ObjectiveHUD.Notify(piensa[i], 2.4f);
+                for (float t = 0f; t < 2.6f; t += Time.deltaTime)
+                {
+                    if (st && st.Normalized < 0.76f) st.AddSilencioso(9f * Time.deltaTime);
+                    yield return null;
+                }
+            }
         }
 
         static bool Libre() => !OverlayBlocker.IsBlocking && Time.timeScale > 0f && !TableroInteractivo.Mirando
@@ -53,12 +72,11 @@ namespace EstanDentro.Colegio
 
         IEnumerator Recordar()
         {
-            Activo = true;
+            Activo = true; Audio.MusicaCapas.EnRecuerdo = true;
             var j = FindAnyObjectByType<Player.PlayerController>();
             if (j) j.InputEnabled = false;
             Construir();
             var st = Stress.StressSystem.Instance;
-            if (st && st.Normalized < 0.45f) st.AddSilencioso((0.45f - st.Normalized) * 100f);   // el miedo del apagón, para sentir cómo baja
 
             yield return Fundir(0f, 1f, 1.5f);
             yield return Decir("Así de oscuro estaba la noche de la tormenta. En el carro, con Pa.", 3.5f);
@@ -82,7 +100,7 @@ namespace EstanDentro.Colegio
                 {
                     totales0 = Concentrarse.CiclosTotales; intentos++;
                     if (Concentrarse.CiclosBuenos == buenos0 && intentos < 3)
-                        linea.text = "<color=#d9b45a>Pa:</color> Otra vez, sin afán. Aprieta mientras cuento hasta ocho… y suelta el aire en seis.";
+                        linea.text = "<color=#d9b45a>Pa:</color> Otra vez, sin afán. Mantén Q mientras tomas aire y lo guardas… y suéltala para botarlo despacio.";
                 }
                 yield return null;
             }
@@ -96,10 +114,11 @@ namespace EstanDentro.Colegio
             float tq = 0f; while (Concentrarse.Respirando && tq < 16f) { tq += Time.deltaTime; yield return null; }
             yield return Fundir(1f, 0f, 1.2f);
             if (st) st.AddSilencioso(-25f);
-            Inventory.Inventory.Instance?.RegisterNote("Respirar con Pa", "Pa me lo enseñó la noche de la tormenta:\n\nINHALA 4 — mantén Q\nSOSTÉN 4 — sigue con Q\nEXHALA 6 — suelta, despacio\n\nSoltar el aire más despacio de lo que entra calma el cuerpo. Cuando todo se rompa, paro y respiro.");
+            Inventory.Inventory.Instance?.RegisterNote("Respirar con Pa", "Pa me lo enseñó la noche de la tormenta, cuando yo tenía siete años:\n\nTOMAR AIRE contando hasta 4 (mantén Q)\nGUARDARLO contando hasta 4 (sigue con Q)\nBOTARLO despacio contando hasta 6 (suelta Q)\n\nBotar el aire más despacio de lo que entra le dice al cuerpo que ya pasó. Cuando todo se rompa, paro y respiro.");
             if (j) j.InputEnabled = true;
             Destroy(lienzo.gameObject);
-            Hecho = true; Activo = false;
+            Hecho = true; Activo = false; Audio.MusicaCapas.EnRecuerdo = false;
+            PuntoControl.Guardar("despues_del_apagon");
             ObjectiveHUD.Notify("Lo anoté en el cuaderno (Pistas).", 2.5f);
             Destroy(gameObject);
         }

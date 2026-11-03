@@ -55,6 +55,7 @@ namespace EstanDentro.Stress
         private void HandleCollapse()
         {
             if (!isActiveAndEnabled) return;            // colegio dormido (Mateo en los ductos): ahí lo maneja ViajeDuctos
+            if (EstanDentro.Colegio.PuntoControl.Hay) { EstanDentro.Colegio.PuntoControl.Desmayar(); return; }   // despierta en el último punto
             Show();
         }
 

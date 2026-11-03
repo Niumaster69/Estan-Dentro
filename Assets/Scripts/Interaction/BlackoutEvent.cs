@@ -46,6 +46,7 @@ namespace EstanDentro.Interaction
             {
                 if (excludedLights.Contains(lt)) continue;
                 if (lt.GetComponent<Flashlight>() != null) continue;
+                if (lt.type == LightType.Directional) continue;    // se va la luz del colegio, no la luna (y su rebote horneado sigue: LuzEscenarios)
                 if (!lt.enabled) continue;
                 lt.enabled = false;
                 count++;

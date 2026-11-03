@@ -327,11 +327,11 @@ namespace EstanDentro.Player
             playerController.InputEnabled = true;
 
             // Tutorial primer toast: explica el inventario + bindings
-            float dur = Pensar("Pa iba manejando… ¿Dónde está Pa? Tengo que salir de aquí.", 5f);
+            float dur = Pensar("¿Me quedé dormido…? Este es mi salón de cuarto… pero yo ya no estudio aquí.", 5f);   // GUION_MAESTRO: sin spoilers del choque
             yield return new WaitForSecondsRealtime(dur + 0.4f);
             GuiaTeclas.PrimeraVez("Tab", "Abrir tu cuaderno: misiones y pistas");
             GuiaTeclas.PrimeraVez("I", "Abrir la mochila: lo que llevas");
-            GuiaTeclas.PrimeraVez("Q", "Mantén para respirar hondo: baja el estrés (y calmado, brilla lo que sirve)");
+            // Q (respirar) NO se enseña aquí: la enseña Pa en el apagón, cuando hace falta (RecuerdoRespirar)
             yield return new WaitForSecondsRealtime(2.5f);
 
             // Agregar primer objetivo principal al sistema de misiones

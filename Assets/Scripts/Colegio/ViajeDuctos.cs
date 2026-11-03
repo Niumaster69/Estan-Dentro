@@ -121,13 +121,14 @@ namespace EstanDentro.Colegio
                     break;
                 }
             if (j) j.InputEnabled = true;
+            PuntoControl.Guardar(Destino);
             Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
             yield return new WaitForSecondsRealtime(0.3f);
             Activo = false;
             yield return Fundido(1f, 0f, 1.0f);
             // lo que piensa Mateo al llegar
             if (Destino == "rectoria_dentro") EstanDentro.UI.ObjectiveHUD.Notify("…¿La rectoría? Me caí del techo.", 3f);
-            else if (Destino == "4b_desde_ducto") EstanDentro.UI.ObjectiveHUD.Notify("Otra vez en el 4°B… Ahora tengo la llave.", 3f);
+            else if (Destino == "4b_desde_ducto") EstanDentro.UI.ObjectiveHUD.Notify("Otra vez en el 4°B… Con la llave del profe ya puedo abrir la puerta.", 3f);
         }
 
         IEnumerator Fundido(float de, float a, float seg)

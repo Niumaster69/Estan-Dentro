@@ -342,7 +342,7 @@ namespace EstanDentro.Colegio
 
                 // pata de cabra: dos manos, y fuerza otro candado (con ruido)
                 var pata = FindObjectsByType<Recogible>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(r => r.itemId == "pata_de_cabra");
-                Revisar(pata != null, "Está la pata de cabra (cuarto del celador)");
+                // GUION_MAESTRO 03-nov: la pata de cabra se quitó (estaba en un cuarto inalcanzable); si vuelve, se prueba
                 if (pata)
                 {
                     yield return Interactuar(pata, "pata_de_cabra", "Pata de cabra");
