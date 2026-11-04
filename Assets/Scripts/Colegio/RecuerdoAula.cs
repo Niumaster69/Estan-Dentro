@@ -120,26 +120,21 @@ namespace EstanDentro.Colegio
             var cuarto = BuscarCuarto();
             if (cuarto)
             {
-                // un destello blanco y el aula de música ya es el cuarto del hospital
-                for (float t = 0f; t < 1.2f; t += Time.deltaTime)
-                {
-                    fondo.color = new Color(1f, 0.98f, 0.94f, t / 1.2f);
-                    if (musica) musica.volume = Mathf.Lerp(0.18f, 0f, t / 1.2f);
-                    yield return null;
-                }
-                if (musica) Destroy(musica.gameObject);
-                var luzRecuerdo = GameObject.Find("Luz_Recuerdo"); if (luzRecuerdo) Destroy(luzRecuerdo);
-                // la escena se ve limpia: sin la barra de estrés, sin las manos del HUD (capas 100 y 120) ni lo que Mateo tiene en la mano
+                // §7.1: el aula se deshace de arriba hacia abajo y detrás se asoma el hospital (nada de fundido blanco).
+                // La escena se ve limpia: sin la barra de estrés, sin las manos del HUD (capas 100 y 120) ni lo que Mateo tiene en la mano
                 foreach (var mv in FindObjectsByType<Player.ManosVisibles>(FindObjectsSortMode.None)) mv.enabled = false;
                 var manos = GameObject.Find("Manos_Objetos"); if (manos) manos.SetActive(false);
                 foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (c.sortingOrder == 100 || c.sortingOrder == 120) c.enabled = false;
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                var efecto = Deshacer.Crear(ScreenCapture.CaptureScreenshotAsTexture());
+                var luzRecuerdo = GameObject.Find("Luz_Recuerdo"); if (luzRecuerdo) Destroy(luzRecuerdo);
                 ApagarAula(cuarto.transform, j);
                 cuarto.SetActive(true);
                 var vista = cuarto.transform.Find("Vista_Final");
                 if (j && vista) { j.Teletransportar(vista.position); j.transform.rotation = vista.rotation; j.SetPitch(9f); }
-                yield return new WaitForSeconds(0.6f);
-                for (float t = 0f; t < 3f; t += Time.deltaTime) { fondo.color = new Color(1f, 0.98f, 0.94f, 1f - t / 3f); yield return null; }
-                fondo.color = Color.clear;
+                if (musica) StartCoroutine(ApagarMusica(musica, 4.5f));
+                yield return efecto.Correr();
                 banda.color = Color.white;                                   // los textos van abajo, sobre la escena
                 linea.rectTransform.anchoredPosition = new Vector2(0f, -330f);
                 aviso.rectTransform.anchoredPosition = new Vector2(0f, -410f);
@@ -210,6 +205,13 @@ namespace EstanDentro.Colegio
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             EstanDentro.UI.Pausa.Reiniciar();
             SceneManager.LoadScene("MainMenu");
+        }
+
+        static IEnumerator ApagarMusica(AudioSource musica, float seg)
+        {
+            float v0 = musica.volume;
+            for (float t = 0f; t < seg && musica; t += Time.deltaTime) { musica.volume = Mathf.Lerp(v0, 0f, t / seg); yield return null; }
+            if (musica) Destroy(musica.gameObject);
         }
 
         IEnumerator Monitor()

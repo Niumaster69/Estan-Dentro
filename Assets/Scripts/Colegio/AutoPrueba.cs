@@ -598,7 +598,12 @@ namespace EstanDentro.Colegio
                 {
                     // final del hospital: cinco textos, la respiración con Pa (el robot no respira: espera el tiempo límite),
                     // título y "Lo que aprendiste" (sigue sola a los 40 s)
-                    yield return new WaitForSecondsRealtime(22f); yield return Captura("final_hospital_texto");
+                    float td = 0f;
+                    while (GameObject.Find("Efecto_Deshacer") == null && td < 22f) { td += Time.unscaledDeltaTime; yield return null; }
+                    Revisar(GameObject.Find("Efecto_Deshacer") != null, $"El aula se deshace en pedazos, sin fundido blanco ({td:F1} s)");
+                    yield return new WaitForSecondsRealtime(1.6f); yield return Captura("deshacer_1");
+                    yield return new WaitForSecondsRealtime(1.6f); yield return Captura("deshacer_2");
+                    yield return new WaitForSecondsRealtime(Mathf.Max(0f, 22f - td - 3.2f)); yield return Captura("final_hospital_texto");
                     yield return new WaitForSecondsRealtime(28f); yield return Captura("final_hospital_respira");
                     float tf = 0f;
                     while (GameObject.Find("Final_Hospital") == null && tf < 5f) { tf += Time.unscaledDeltaTime; yield return null; }
