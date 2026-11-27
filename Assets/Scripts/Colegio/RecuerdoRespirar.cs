@@ -89,18 +89,22 @@ namespace EstanDentro.Colegio
 
             GuiaTeclas.PrimeraVez("Q", "Respirar con Pa");
             int intentos = 0, buenos0 = Concentrarse.CiclosBuenos, totales0 = Concentrarse.CiclosTotales;
-            aviso.text = "Mantén <b>Q</b> en INHALA y SOSTÉN · suéltala en EXHALA";
             float espera = 0f; EsperandoQ = true;
             while (Concentrarse.CiclosBuenos == buenos0 && intentos < 3 && espera < 90f)
             {
                 espera += Time.deltaTime;
+                aviso.text = TipoMando.UsandoMando ? "Aprieta <b>L2</b> despacio al tomar aire · aguanta · y suspira"
+                                                   : "Mantén <b>Q</b> en INHALA y SOSTÉN · suéltala en EXHALA";
+                linea.color = new Color(1f, 1f, 1f, Concentrarse.Respirando ? 0f : 1f);     // respirando, solo habla la guía del centro
                 // la guía de Concentrarse tapa el centro: el aviso late abajo solo mientras no se respira
                 aviso.color = new Color(0.93f, 0.89f, 0.82f, Concentrarse.Respirando ? 0.35f : 0.6f + 0.3f * Mathf.Sin(Time.time * 2.5f));
                 if (Concentrarse.CiclosTotales > totales0)
                 {
                     totales0 = Concentrarse.CiclosTotales; intentos++;
                     if (Concentrarse.CiclosBuenos == buenos0 && intentos < 3)
-                        linea.text = "<color=#d9b45a>Pa:</color> Otra vez, sin afán. Mantén Q mientras tomas aire y lo guardas… y suéltala para botarlo despacio.";
+                        linea.text = TipoMando.UsandoMando
+                            ? "<color=#d9b45a>Pa:</color> Otra vez, sin afán. Aprieta despacio mientras tomas aire, aguántalo… y suspira, bótalo todo."
+                            : "<color=#d9b45a>Pa:</color> Otra vez, sin afán. Mantén Q mientras tomas aire y lo guardas… y suéltala para botarlo despacio.";
                 }
                 yield return null;
             }
@@ -114,7 +118,7 @@ namespace EstanDentro.Colegio
             float tq = 0f; while (Concentrarse.Respirando && tq < 16f) { tq += Time.deltaTime; yield return null; }
             yield return Fundir(1f, 0f, 1.2f);
             if (st) st.AddSilencioso(-25f);
-            Inventory.Inventory.Instance?.RegisterNote("Respirar con Pa", "Pa me lo enseñó la noche de la tormenta, cuando yo tenía siete años:\n\nTOMAR AIRE contando hasta 4 (mantén Q)\nGUARDARLO contando hasta 4 (sigue con Q)\nBOTARLO despacio contando hasta 6 (suelta Q)\n\nBotar el aire más despacio de lo que entra le dice al cuerpo que ya pasó. Cuando todo se rompa, paro y respiro.");
+            Inventory.Inventory.Instance?.RegisterNote("Respirar con Pa", "Pa me lo enseñó la noche de la tormenta, cuando yo tenía siete años:\n\nTOMAR AIRE contando hasta 4 (mantén Q · o aprieta L2 despacio)\nGUARDARLO contando hasta 4 (sigue con Q · L2 se traba)\nBOTARLO despacio contando hasta 6 (suelta Q · con el control, suspira de verdad)\n\nBotar el aire más despacio de lo que entra le dice al cuerpo que ya pasó. Cuando todo se rompa, paro y respiro.");
             if (j) j.InputEnabled = true;
             Destroy(lienzo.gameObject);
             Hecho = true; Activo = false; Audio.MusicaCapas.EnRecuerdo = false;

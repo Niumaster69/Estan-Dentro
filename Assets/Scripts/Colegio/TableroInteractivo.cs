@@ -31,6 +31,8 @@ namespace EstanDentro.Colegio
             StartCoroutine(Mirar(cam, j));
         }
 
+        static string PieVolver() => TipoMando.UsandoMando ? "\n<size=80%>[X] o [Círculo] volver</size>" : "\n<size=80%>[E] o [Esc] volver</size>";
+
         IEnumerator Mirar(Camera cam, Player.PlayerController j)
         {
             mirando = true;
@@ -47,13 +49,16 @@ namespace EstanDentro.Colegio
             // en la Pesadilla el borrón de la esquina dice algo (la clave del aula de música)
             bool pesadilla = Mente.EstadoMente.Actual != Mente.EstadoMente.Estado.Normal && !string.IsNullOrEmpty(lecturaPesadilla);
             string texto = pesadilla ? lecturaPesadilla : lectura;
-            ObjectiveHUD.Show(texto + "\n<size=80%>[E] o [Esc] volver</size>", 60f);
+            if (!pesadilla && texto.Contains("142")) PistaCasillero.Anotar();
+            bool mandoVisto = TipoMando.UsandoMando;
+            ObjectiveHUD.Show(texto + PieVolver(), 60f);
             var clip = EstanDentro.Audio.Voz.Clip("Colegio", texto);
             if (clip) EstanDentro.Audio.Voz.Sonar(clip, t.position, EstanDentro.Audio.Voz.Lugar.Pensamiento);
             yield return null;
             while (true)
             {
                 var kb = Keyboard.current; var gp = Gamepad.current;
+                if (TipoMando.UsandoMando != mandoVisto) { mandoVisto = TipoMando.UsandoMando; ObjectiveHUD.Show(texto + PieVolver(), 60f); }
                 if (salir || (kb != null && (kb.eKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) || (gp != null && (gp.buttonEast.wasPressedThisFrame || gp.buttonSouth.wasPressedThisFrame))) break;
                 yield return null;
             }

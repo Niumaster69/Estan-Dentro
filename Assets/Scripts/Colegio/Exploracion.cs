@@ -72,7 +72,7 @@ namespace EstanDentro.Colegio
                 {
                     inv.DarSinTarjeta("mochila", "Mochila");
                     if (!inv.HasItem("linterna")) inv.DarSinTarjeta("linterna", "Linterna");
-                    inv.AddMission("explorar", "Recorre el colegio. [M] abre el mapa: elige una sala y [Espacio] te lleva.", Inventory.Inventory.MissionCategory.Principal);
+                    inv.AddMission("explorar", TipoMando.UsandoMando ? "Recorre el colegio. [↑] abre el mapa: elige una sala y [X] te lleva." : "Recorre el colegio. [M] abre el mapa: elige una sala y [Espacio] te lleva.", Inventory.Inventory.MissionCategory.Principal);
                 }
                 Debug.Log($"[Exploracion] {puertas} puertas sin llave, {bloqueos} bloqueos quitados, {gatillos} gatillos de historia apagados");
                 yield return new WaitForSeconds(0.8f);

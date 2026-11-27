@@ -76,14 +76,62 @@ namespace EstanDentro.Inventory
             animando = false;
         }
 
+        const string PieTeclado = "Arrastra: a las MANOS para usar, a la MOCHILA para guardar, afuera del cuaderno para dejarlo en el piso.\n[I] cerrar        [Tab] pistas y misiones";
+        const string PieMando = "↑/↓ elegir     Triángulo mano ⇄ mochila     Cuadrado soltar\nCírculo cerrar     R1 pistas y misiones";
+
         void Update()
         {
             if (!abierta || animando) return;
             var kb = Keyboard.current; var gp = Gamepad.current;
+            pie.text = EstanDentro.UI.TipoMando.UsandoMando ? PieMando : PieTeclado;
             if ((kb != null && (kb.iKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame)) || (gp != null && gp.buttonEast.wasPressedThisFrame))
                 Cerrar();
-            else if (kb != null && kb.tabKey.wasPressedThisFrame)
-            { StartCoroutine(CerrarYCuaderno()); }
+            else if ((kb != null && kb.tabKey.wasPressedThisFrame) || (gp != null && gp.rightShoulder.wasPressedThisFrame))
+            { StartCoroutine(CerrarYCuaderno()); return; }
+            ManejarMando(gp);
+        }
+
+        // ------------------------------------------------------------------ control: cruceta elige, Triángulo mueve, Cuadrado suelta
+        int sel; bool mandoAntes;
+        static readonly Color fichaNormal = new Color(1f, 0.99f, 0.95f, 0.55f), fichaElegida = new Color(1f, 0.93f, 0.45f, 0.95f);
+
+        void ManejarMando(Gamepad gp)
+        {
+            bool mando = EstanDentro.UI.TipoMando.UsandoMando;
+            if (mando != mandoAntes) { mandoAntes = mando; Resaltar(); }
+            if (gp == null || piezas.Count == 0) return;
+            int d = 0;
+            if (gp.dpad.down.wasPressedThisFrame || gp.dpad.right.wasPressedThisFrame) d = 1;
+            else if (gp.dpad.up.wasPressedThisFrame || gp.dpad.left.wasPressedThisFrame) d = -1;
+            if (d != 0) { sel = Mathf.Clamp(sel + d, 0, piezas.Count - 1); Resaltar(); Mostrar(IdElegido()); return; }
+            bool mover = gp.buttonNorth.wasPressedThisFrame, soltar = gp.buttonWest.wasPressedThisFrame;
+            var inv = Inventory.Instance; string id = IdElegido();
+            if (inv == null || id == null || !(mover || soltar)) return;
+            string msg = "";
+            if (mover) msg = inv.Mover(id); else SoltarAlPiso(inv, id);
+            Rehacer();
+            if (!string.IsNullOrEmpty(msg)) info.text = msg;
+        }
+
+        string IdElegido()
+        {
+            if (sel < 0 || sel >= piezas.Count || !piezas[sel]) return null;
+            var f = piezas[sel].GetComponent<FichaArrastrable>();
+            return f ? f.id : null;
+        }
+
+        // Resalta la ficha elegida (fondo amarillo + borde) solo si se usa el control.
+        void Resaltar()
+        {
+            sel = Mathf.Clamp(sel, 0, Mathf.Max(0, piezas.Count - 1));
+            for (int i = 0; i < piezas.Count; i++)
+            {
+                if (!piezas[i]) continue;
+                bool on = mandoAntes && i == sel;
+                var img = piezas[i].GetComponent<Image>(); var ol = piezas[i].GetComponent<Outline>();
+                if (img) img.color = on ? fichaElegida : fichaNormal;
+                if (ol) { ol.effectColor = on ? new Color(0.95f, 0.75f, 0.05f, 1f) : new Color(tinta.r, tinta.g, tinta.b, 0.25f); ol.effectDistance = on ? new Vector2(5f, -5f) : new Vector2(1f, -1f); }
+            }
         }
 
         IEnumerator CerrarYCuaderno() { yield return CerrarAnimado(); InventoryOverlay.Open(); }
@@ -113,7 +161,8 @@ namespace EstanDentro.Inventory
             foreach (var it in enMano) { Ficha(it, zonaManos, k, 2, Inventory.DosManos(it.id)); k += Inventory.DosManos(it.id) ? 2 : 1; }
             var guardado = inv.CarriedItems.FindAll(x => !x.enMano && !Inventory.VaAlBolsillo(x.id));
             for (int i = 0; i < guardado.Count; i++) Ficha(guardado[i], zonaMochila, i, 3, false);
-            info.text = "Pasa el mouse por algo para ver qué es.";
+            info.text = EstanDentro.UI.TipoMando.UsandoMando ? "Elige algo con la cruceta para ver qué es." : "Pasa el mouse por algo para ver qué es.";
+            mandoAntes = EstanDentro.UI.TipoMando.UsandoMando; Resaltar();
         }
 
         void Ficha(Inventory.ItemEntry it, RectTransform zona, int i, int columnas, bool doble)
@@ -127,7 +176,7 @@ namespace EstanDentro.Inventory
             r.sizeDelta = new Vector2(doble ? lado * 2f + 24f : lado, lado);
             r.localRotation = Quaternion.Euler(0f, 0f, ((it.id.GetHashCode() & 7) - 3.5f) * 0.6f);          // pegadas a mano, un poco torcidas
             var fondo = go.AddComponent<Image>(); fondo.sprite = Redondeado(); fondo.type = Image.Type.Sliced;
-            fondo.color = new Color(1f, 0.99f, 0.95f, 0.55f);
+            fondo.color = fichaNormal;
             go.AddComponent<Outline>().effectColor = new Color(tinta.r, tinta.g, tinta.b, 0.25f);
             var tape = Caja(go.transform, Vector2.zero, new Vector2(78f, 22f), cinta);                          // la cinta que la pega
             var rt = (RectTransform)tape.transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f); rt.anchoredPosition = new Vector2(0f, 2f); rt.localRotation = Quaternion.Euler(0, 0, -4f);
@@ -156,16 +205,18 @@ namespace EstanDentro.Inventory
             string msg = "";
             if (enManos && !it.enMano) msg = inv.Mover(id);
             else if (enMochila && it.enMano) msg = inv.Mover(id);
-            else if (!dentro) inv.Soltar(id, inv.PuntoParaSoltar());
+            else if (!dentro) SoltarAlPiso(inv, id);
             Rehacer();
             if (!string.IsNullOrEmpty(msg)) info.text = msg;
         }
 
+        void SoltarAlPiso(Inventory inv, string id) => inv.Soltar(id, inv.PuntoParaSoltar());
+
         public void Mostrar(string id)
         {
-            var inv = Inventory.Instance; var it = inv?.Buscar(id); if (it == null) return;
+            var inv = Inventory.Instance; var it = id == null ? null : inv?.Buscar(id); if (it == null) return;
             var f = CatalogoObjetos.De(id);
-            info.text = $"<b>{it.displayName}</b>{(it.cantidad > 1 ? $"  (tengo {it.cantidad})" : "")}\n{f.queEs}\n<color=#8E2A1E>{f.paraQue}</color>" + (string.IsNullOrEmpty(f.tecla) ? "" : $"\n<color=#6B624F>{f.tecla}</color>");
+            info.text = $"<b>{it.displayName}</b>{(it.cantidad > 1 ? $"  (tengo {it.cantidad})" : "")}\n{f.queEs}\n<color=#8E2A1E>{f.paraQue}</color>" + (string.IsNullOrEmpty(f.TeclaVisible) ? "" : $"\n<color=#6B624F>{f.TeclaVisible}</color>");
         }
 
         // ------------------------------------------------------------------ armado: un cuaderno abierto, dos páginas
@@ -200,7 +251,7 @@ namespace EstanDentro.Inventory
             sinMochila = Texto(raiz, 40, "Mi mochila se quedó en mi puesto…\nTengo que encontrarla.\n\nSin ella solo cargo lo que\nme quepa en las manos.", tinta2); sinMochila.font = Mano();
             Pos(sinMochila, new Vector2(380f, 20f), new Vector2(620f, 400f));
             zonaBolsillo = zonaManos;                                                                       // (ya no hay bolsillo)
-            pie = Texto(c.transform, 22, "Arrastra: a las MANOS para usar, a la MOCHILA para guardar, afuera del cuaderno para dejarlo en el piso.\n[I] cerrar        [Tab] pistas y misiones", new Color(0.95f, 0.93f, 0.85f));
+            pie = Texto(c.transform, 22, PieTeclado, new Color(0.95f, 0.93f, 0.85f));
             Pos(pie, new Vector2(0f, -480f), new Vector2(1700f, 70f));
             lienzo.gameObject.SetActive(false);
         }

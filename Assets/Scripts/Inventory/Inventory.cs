@@ -85,6 +85,7 @@ namespace EstanDentro.Inventory
             Instance.TieneMochila = false;
             Instance.vistos.Clear();
             Instance.Clear();
+            Interaction.Flashlight.PilasNuevas();
         }
 
         // ----- Capacidad: sin mochila solo lo que cabe en las manos -----
@@ -399,9 +400,9 @@ namespace EstanDentro.Inventory
                     || (gp != null && gp.selectButton.wasPressedThisFrame);
             // I = la mochila (Mateo se agacha a mirarla); Tab = el cuaderno (pistas y misiones)
             if (hit) { UI.GuiaTeclas.Usada("I"); MochilaOverlay.Abrir(); }
-            if (kb != null && kb.tabKey.wasPressedThisFrame) { UI.GuiaTeclas.Usada("Tab"); InventoryOverlay.Open(); }
-            if (kb != null && kb.mKey.wasPressedThisFrame && Colegio.MapaColegio.Hay && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Colegio") { UI.GuiaTeclas.Usada("M"); InventoryOverlay.OpenTab(InventoryOverlay.Tab.Mapa); }
-            if (kb != null && kb.gKey.wasPressedThisFrame)
+            if ((kb != null && kb.tabKey.wasPressedThisFrame) || (gp != null && gp.rightShoulder.wasPressedThisFrame)) { UI.GuiaTeclas.Usada("Tab"); InventoryOverlay.Open(); }
+            if (((kb != null && kb.mKey.wasPressedThisFrame) || (gp != null && gp.dpad.up.wasPressedThisFrame)) && Colegio.MapaColegio.Hay && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Colegio") { UI.GuiaTeclas.Usada("M"); InventoryOverlay.OpenTab(InventoryOverlay.Tab.Mapa); }
+            if ((kb != null && kb.gKey.wasPressedThisFrame) || (gp != null && gp.buttonEast.wasPressedThisFrame))
             {
                 UI.GuiaTeclas.Usada("G");
                 var cam = Camera.main;

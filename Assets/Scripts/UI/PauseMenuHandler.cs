@@ -65,6 +65,7 @@ namespace EstanDentro.UI
 
         private void Update()
         {
+            if (active && MandoEnPausa()) return;
             if (DetectPauseInput())
             {
                 if (active) { ClosePause(); return; }
@@ -74,6 +75,38 @@ namespace EstanDentro.UI
                     || EstanDentro.Colegio.TableroInteractivo.Mirando || EstanDentro.Inventory.MochilaOverlay.EstaAbierta) return;
                 if (Time.timeScale > 0f) OpenPause();
             }
+        }
+
+        /// <summary>Con el control: Círculo cierra la pausa y siempre hay un botón elegido para moverse con la cruceta.</summary>
+        private bool MandoEnPausa()
+        {
+            var gp = Gamepad.current;
+            if (gp == null) return false;
+            if (gp.buttonEast.wasPressedThisFrame) { ClosePause(); return true; }
+            var botones = new[] { continueButton, notesButton, settingsButton, mainMenuButton };
+            var es = EventSystem.current;
+            var actual = es != null ? es.currentSelectedGameObject : null;
+            int i = System.Array.FindIndex(botones, b => b && b.gameObject == actual);
+            if (i < 0) i = 0;
+            float y = gp.leftStick.ReadValue().y;
+            bool arriba = gp.dpad.up.wasPressedThisFrame || (y > 0.6f && !stickMovido);
+            bool abajo = gp.dpad.down.wasPressedThisFrame || (y < -0.6f && !stickMovido);
+            stickMovido = Mathf.Abs(y) > 0.4f;
+            if (arriba) i = (i - 1 + botones.Length) % botones.Length;
+            if (abajo) i = (i + 1) % botones.Length;
+            if (es != null && botones[i] && botones[i].gameObject != actual) es.SetSelectedGameObject(botones[i].gameObject);
+            if (gp.buttonSouth.wasPressedThisFrame && botones[i]) { botones[i].onClick.Invoke(); return true; }
+            return false;
+        }
+        bool stickMovido;
+
+        /// <summary>La escena puede traer un EventSystem con el módulo viejo (no lee el control): se cambia por el del Input System.</summary>
+        private static void AsegurarModuloMando()
+        {
+            var es = EventSystem.current != null ? EventSystem.current : FindFirstObjectByType<EventSystem>();
+            if (es == null || es.GetComponent<InputSystemUIInputModule>() != null) return;
+            foreach (var m in es.GetComponents<BaseInputModule>()) DestroyImmediate(m);
+            es.gameObject.AddComponent<InputSystemUIInputModule>();
         }
 
         private bool DetectPauseInput()
@@ -87,13 +120,14 @@ namespace EstanDentro.UI
         public void OpenPause()
         {
             if (active) return;
-            active = true;
+            active = true; saliendo = false;
             EstanDentro.UI.Pausa.Pedir(this);
             prevCursorLock = Cursor.lockState;
             prevCursorVisible = Cursor.visible;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
             canvas.gameObject.SetActive(true);
+            AsegurarModuloMando();
             EventSystem.current?.SetSelectedGameObject(continueButton.gameObject);
         }
 
@@ -124,8 +158,11 @@ namespace EstanDentro.UI
             SettingsOverlay.Open(onClose: () => OpenPause());
         }
 
+        bool saliendo;
         public void OnMainMenuClicked()
         {
+            if (saliendo) return;                 // el control y el módulo de UI pueden mandar el clic a la vez
+            saliendo = true;
             EstanDentro.UI.Pausa.Reiniciar();
             ClosePause();
             SceneTransition.LoadScene(mainMenuSceneName, tip: "Volviendo al inicio.");

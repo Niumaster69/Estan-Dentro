@@ -66,7 +66,7 @@ namespace EstanDentro.Colegio
             float dist = obs && cam ? Vector3.Distance(obs.transform.position, cam.transform.position) : 99f;
             bool peligro = obs && obs.Presente && dist < oyeA * 1.6f;
             var kb = Keyboard.current; var gp = Gamepad.current;
-            bool aguanta = (kb != null && kb.qKey.isPressed) || (gp != null && gp.leftShoulder.isPressed);
+            bool aguanta = (kb != null && kb.qKey.isPressed) || (gp != null && (gp.leftTrigger.ReadValue() > 0.5f || gp.leftShoulder.isPressed));
             float dt = Time.deltaTime;
 
             if (aguanta) aire -= dt / pulmones;
@@ -86,7 +86,7 @@ namespace EstanDentro.Colegio
             {
                 barra.fillAmount = Mathf.Clamp01(aire);
                 barra.color = aire > 0.35f ? new Color(0.66f, 0.84f, 0.86f, 0.9f) : new Color(0.85f, 0.25f, 0.2f, 0.95f);
-                texto.text = peligro ? (aguanta ? "Aguantando el aire…" : "Mantén Q: aguanta la respiración") : "Suelta el aire despacio";
+                texto.text = peligro ? (aguanta ? "Aguantando el aire…" : (EstanDentro.UI.TipoMando.UsandoMando ? "Mantén L2: aguanta la respiración" : "Mantén Q: aguanta la respiración")) : "Suelta el aire despacio";
             }
         }
 

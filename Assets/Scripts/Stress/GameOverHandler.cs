@@ -54,7 +54,7 @@ namespace EstanDentro.Stress
 
         private void HandleCollapse()
         {
-            if (!isActiveAndEnabled) return;            // colegio dormido (Mateo en los ductos): ahí lo maneja ViajeDuctos
+            if (!isActiveAndEnabled || EstanDentro.Colegio.ViajeDuctos.Activo) return;   // en los ductos el desmayo lo maneja ViajeDuctos
             if (EstanDentro.Colegio.PuntoControl.Hay) { EstanDentro.Colegio.PuntoControl.Desmayar(); return; }   // despierta en el último punto
             Show();
         }
@@ -68,22 +68,25 @@ namespace EstanDentro.Stress
             showStartedAt = Time.unscaledTime;
             titleLabel.text = titleText;
             bodyLabel.text = bodyText;
-            hintLabel.text = hintText;
+            hintLabel.text = TextoHint();
             OverlayBlocker.Register();
         }
 
         private void Hide()
         {
-            if (!active) return;
+            hintLabel.text = TextoHint();
             active = false;
             canvas.enabled = false;
             EstanDentro.UI.Pausa.Soltar(this);
             OverlayBlocker.Unregister();
         }
 
+        private string TextoHint() => EstanDentro.UI.TipoMando.UsandoMando ? "[Pulsa X para reiniciar]" : hintText.Replace("CROSS o ", "");
+
         private void Update()
         {
             if (!active) return;
+            hintLabel.text = TextoHint();
 
             // Si el jugador des-colapso por debug (R o J), oculta el overlay
             if (StressSystem.Instance != null && !StressSystem.Instance.IsCollapsed)

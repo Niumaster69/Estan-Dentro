@@ -125,12 +125,14 @@ namespace EstanDentro.Breathing
             phase = Phase.WaitStart;
             titleText.text = "CALIBRACION";
             instructionText.text = "Sosten el mando con ambas manos cerca de tu boca,\na unos 10-15 cm. El microfono esta entre los gatillos,\napuntalo hacia tu cara.";
-            statusText.text = "Pulsa COMENZAR (o ENTER / Cross) cuando estes listo.";
+            statusText.text = TextoComenzar();
             UpdateStepVisuals();
             // Mostrar boton Comenzar solo en WaitStart
             if (btnComenzar != null) btnComenzar.gameObject.SetActive(true);
             if (btnSaltar != null) btnSaltar.gameObject.SetActive(true);
         }
+
+        private static string TextoComenzar() => TipoMando.UsandoMando ? "Pulsa COMENZAR (o X) cuando estes listo." : "Pulsa COMENZAR (o ENTER) cuando estes listo.";
 
         private void FallbackFinish() => Finish(true, withCalibration: false);
 
@@ -141,7 +143,7 @@ namespace EstanDentro.Breathing
             var kb = Keyboard.current;
             var gp = Gamepad.current;
 
-            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (gp != null && gp.buttonEast.wasPressedThisFrame))
             {
                 Finish(true, withCalibration: false);
                 return;
@@ -150,6 +152,7 @@ namespace EstanDentro.Breathing
             switch (phase)
             {
                 case Phase.WaitStart:
+                    statusText.text = TextoComenzar();
                     if ((kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
                         || (gp != null && gp.buttonSouth.wasPressedThisFrame))
                     {

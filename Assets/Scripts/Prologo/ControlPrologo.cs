@@ -126,6 +126,11 @@ namespace EstanDentro.Prologo
             PrenderRadio(0.045f);
             yield return new WaitForSeconds(1.2f);
             yield return Titulo("Bogotá. 17 de mayo. 6:42 a. m.", Fuentes.Maquina, 40, new Color(0.9f, 0.88f, 0.82f), 3.8f);
+            if (EstanDentro.Colegio.VideoFinal.Existe("carro_pa.mp4"))   // Pa manejando (render de Unreal, GUION_MAESTRO §6)
+            {
+                yield return EstanDentro.Colegio.VideoFinal.Reproducir("carro_pa.mp4");
+                negro.color = Color.black; EstanDentro.Colegio.VideoFinal.Quitar();
+            }
             yield return Fundido(1f, 0f, 2.5f);
             Decir("Pa", "Mire cómo está lloviendo… Bogotá entera salió en carro hoy.", 4f);
             yield return new WaitForSeconds(4.2f);
@@ -149,13 +154,13 @@ namespace EstanDentro.Prologo
                 float u = 1f - (Time.time - te) / plazo;
                 ((RectTransform)barra.transform).sizeDelta = new Vector2(700f * u, 4f);
                 barra.color = new Color(0.95f, 0.85f, 0.6f, 0.35f + 0.5f * u);
-                opciones.text = "<color=#FFE7A8>[1]  Gracias, Pa.</color>          <color=#B8B0A0>[2]  Igual iba a llegar tarde.</color>";
-                ayuda.text = "Elige con las teclas  1  o  2";
+                opciones.text = "<color=#FFE7A8>[" + Op(1) + "]  Gracias, Pa.</color>          <color=#B8B0A0>[" + Op(2) + "]  Igual iba a llegar tarde.</color>";
+                ayuda.text = EstanDentro.UI.TipoMando.UsandoMando ? "Elige con la cruceta  ←  o  →" : "Elige con las teclas  1  o  2";
                 yield return null;
             }
             if (!eligio) eleccion = 1;
-            opciones.text = eleccion == 2 ? "<color=#5A564E>[1]  Gracias, Pa.</color>          <color=#FFE7A8>[2]  Igual iba a llegar tarde.</color>"
-                                          : "<color=#FFE7A8>[1]  Gracias, Pa.</color>          <color=#5A564E>[2]  Igual iba a llegar tarde.</color>";
+            opciones.text = eleccion == 2 ? "<color=#5A564E>[" + Op(1) + "]  Gracias, Pa.</color>          <color=#FFE7A8>[" + Op(2) + "]  Igual iba a llegar tarde.</color>"
+                                          : "<color=#FFE7A8>[" + Op(1) + "]  Gracias, Pa.</color>          <color=#5A564E>[" + Op(2) + "]  Igual iba a llegar tarde.</color>";
             barra.gameObject.SetActive(false);
             yield return new WaitForSeconds(0.5f);
             eligiendo = false; opciones.text = ""; ayuda.text = "";
@@ -398,13 +403,10 @@ namespace EstanDentro.Prologo
                 rp.sizeDelta = new Vector2(tam, tam);
                 punto.color = new Color(1f, mirando ? 0.92f : 1f, mirando ? 0.7f : 1f, mirando ? 0.95f : 0.5f);
             }
-            var kb = Keyboard.current;
-            if (kb != null)
-            {
-                if (kb.eKey.wasPressedThisFrame && mirando) Tocar(mirando);
-                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) Elegir(1);
-                if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) Elegir(2);
-            }
+            var kb = Keyboard.current; var gp = Gamepad.current;
+            if (mirando && ((kb != null && kb.eKey.wasPressedThisFrame) || (gp != null && gp.buttonSouth.wasPressedThisFrame))) Tocar(mirando);
+            if ((kb != null && (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame)) || (gp != null && gp.dpad.left.wasPressedThisFrame)) Elegir(1);
+            if ((kb != null && (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame)) || (gp != null && gp.dpad.right.wasPressedThisFrame)) Elegir(2);
         }
 
         void Mirar()
@@ -645,9 +647,12 @@ namespace EstanDentro.Prologo
         {
             // fijo, sin parpadear; se quita apenas el jugador mueve la cámara
             movidoMouse = 0f;
-            guiaGrande.text = "Mueve el  <b>mouse</b>  para mirar alrededor";
             guiaGrande.color = new Color(1f, 0.95f, 0.85f, 1f);
-            while (movidoMouse < 15f) yield return null;
+            while (movidoMouse < 15f)
+            {
+                guiaGrande.text = EstanDentro.UI.TipoMando.UsandoMando ? "Mueve el  <b>stick derecho</b>  para mirar alrededor" : "Mueve el  <b>mouse</b>  para mirar alrededor";
+                yield return null;
+            }
             guiaGrande.text = ""; guiaGrande.color = Color.clear;
         }
 
@@ -657,8 +662,10 @@ namespace EstanDentro.Prologo
             if (!teclaGO) return;
             teclaGO.SetActive(ver);
             if (!ver) return;
-            teclaLetra.text = letra; teclaTexto.text = que;
+            teclaLetra.text = EstanDentro.UI.TipoMando.Etiqueta(letra); teclaTexto.text = que;
         }
+
+        static string Op(int n) => EstanDentro.UI.TipoMando.UsandoMando ? (n == 1 ? "←" : "→") : n.ToString();
 
         void CrearGuia(Transform padre)
         {

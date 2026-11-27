@@ -20,7 +20,7 @@ namespace EstanDentro.Colegio
 
         void Update()
         {
-            if (OverlayBlocker.IsBlocking) return;
+            if (OverlayBlocker.IsBlocking || ViajeDuctos.CercaEntrada) return;
             var kb = Keyboard.current; var gp = Gamepad.current;
             if (!((kb != null && kb.tKey.wasPressedThisFrame) || (gp != null && gp.buttonNorth.wasPressedThisFrame))) return;
             GuiaTeclas.Usada("T");

@@ -54,6 +54,7 @@ namespace EstanDentro.Colegio
             ruedas.AddRange(cv.GetComponentsInChildren<DatosBlender>()
                 .Where(d => d.Get("prop_tipo") == "rueda_candado")
                 .OrderBy(d => int.TryParse(d.Get("indice"), out var i) ? i : 0).Select(d => d.transform));
+            PistaCasillero.AlMirarCandado(cl.CorrectCode);
             int n = Mathf.Max(1, cl.CorrectCode.Length);
             valores = new int[n];
             for (int i = 0; i < n; i++) valores[i] = Random.Range(0, 10);
@@ -116,8 +117,7 @@ namespace EstanDentro.Colegio
             ruedas.Sort((r1, r2) => c.WorldToScreenPoint(r1.position).x.CompareTo(c.WorldToScreenPoint(r2.position).x));
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             titulo.text = cl.NombreVisible + "   ·   " + cl.CorrectCode.Length + " ruedas";
-            ayuda.text = "A / D  rueda      W / S  o rueda del mouse  girar      E  probar      Esc  dejarlo"
-                       + (TienePata() ? "      R  forzar con la pata de cabra (hace ruido)" : "");
+            ayuda.text = TextoAyuda();
             lienzo.enabled = true; activa = true; ocupada = false;
             for (int i = 0; i < ruedas.Count && i < n; i++) ruedas[i].localRotation *= Quaternion.Euler(valores[i] * 36f, 0f, 0f);
             CrearNumeros(frente);
@@ -160,11 +160,17 @@ namespace EstanDentro.Colegio
         }
 
         // ------------------------------------------------------------------ entrada
+        bool ultimoMando;
+        string TextoAyuda() => EstanDentro.UI.TipoMando.UsandoMando
+            ? "←/→  rueda      ↑/↓  girar      X  probar      Círculo  dejarlo" + (TienePata() ? "      Triángulo  forzar con la pata de cabra (hace ruido)" : "")
+            : "A / D  rueda      W / S  o rueda del mouse  girar      E  probar      Esc  dejarlo" + (TienePata() ? "      R  forzar con la pata de cabra (hace ruido)" : "");
+
         void Update()
         {
             if (!activa) return;
             if (cerradura == null || cerradura.IsSolved) { StartCoroutine(Salir(false)); return; }   // se resolvió por otro lado
             var kb = Keyboard.current; var gp = Gamepad.current; var ms = Mouse.current;
+            if (TipoMando.UsandoMando != ultimoMando) { ultimoMando = TipoMando.UsandoMando; ayuda.text = TextoAyuda(); }
             if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (gp != null && gp.buttonEast.wasPressedThisFrame)) { StartCoroutine(Salir(false)); return; }
             if ((kb != null && (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)) || (gp != null && gp.dpad.left.wasPressedThisFrame)) { sel = (sel - 1 + valores.Length) % valores.Length; Clic(); Refrescar(); }
             if ((kb != null && (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)) || (gp != null && gp.dpad.right.wasPressedThisFrame)) { sel = (sel + 1) % valores.Length; Clic(); Refrescar(); }

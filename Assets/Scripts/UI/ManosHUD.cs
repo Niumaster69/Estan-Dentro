@@ -34,7 +34,8 @@ namespace EstanDentro.UI
             bool ver = jugador && inv != null && !OverlayBlocker.IsBlocking && Time.timeScale > 0f && inv.CarriedItems.Count > 0;
             grupo.alpha = Mathf.MoveTowards(grupo.alpha, ver ? 1f : 0f, Time.unscaledDeltaTime * 4f);
             if (inv == null) return;
-            if (!linterna && (buscar -= Time.unscaledDeltaTime) <= 0f) { buscar = 1f; linterna = FindAnyObjectByType<Interaction.Flashlight>(); }
+            if (!linterna && (buscar -= Time.unscaledDeltaTime) <= 0f) { buscar = 1f; linterna = Interaction.Flashlight.Buscar(); }
+            if (linterna && Interaction.Flashlight.Principal && linterna != Interaction.Flashlight.Principal) linterna = Interaction.Flashlight.Principal;
             var enMano = inv.CarriedItems.FindAll(x => x.enMano && !Inventory.Inventory.VaAlBolsillo(x.id));
             // solo se rehace lo que cambia
             string f = string.Join("|", enMano.ConvertAll(x => x.id + x.cantidad));

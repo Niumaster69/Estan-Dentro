@@ -12,7 +12,9 @@ namespace EstanDentro.Inventory
         {
             public string queEs;     // descripción corta
             public string paraQue;   // pista de uso (lo que el jugador necesita saber)
-            public string tecla;     // control asociado, si lo hay
+            public string tecla;     // control asociado, si lo hay (teclado)
+            public string teclaMando;  // lo mismo con el control; si es null se usa tecla
+            public string TeclaVisible => EstanDentro.UI.TipoMando.UsandoMando && teclaMando != null ? teclaMando : tecla;
         }
 
         static readonly Dictionary<string, Ficha> fichas = new Dictionary<string, Ficha>
@@ -20,11 +22,11 @@ namespace EstanDentro.Inventory
             ["destornillador"] = new Ficha { queEs = "Un destornillador de pala, con el mango rojo gastado.",
                                              paraQue = "Sirve para quitar tornillos… como los de una rejilla." },
             ["linterna"]       = new Ficha { queEs = "La linterna vieja de Pa. La luz tiembla un poco.",
-                                             paraQue = "Con ella se ven cosas que a oscuras no estaban.", tecla = "[F] encender / apagar" },
+                                             paraQue = "Con ella se ven cosas que a oscuras no estaban.", tecla = "[F] encender / apagar", teclaMando = "[Cuadrado] encender / apagar" },
             ["baterias"]       = new Ficha { queEs = "Pilas AA. Unas de marca, otras no tanto.",
                                              paraQue = "Cuando la linterna se apague, las cambio solo.", tecla = "(automático)" },
             ["tiza"]           = new Ficha { queEs = "Un pedazo de tiza blanca del tablero.",
-                                             paraQue = "Marco las paredes para saber por dónde ya pasé.", tecla = "[T] marcar la pared" },
+                                             paraQue = "Marco las paredes para saber por dónde ya pasé.", tecla = "[T] marcar la pared", teclaMando = "[Triángulo] marcar la pared" },
             ["pata_de_cabra"]  = new Ficha { queEs = "Una pata de cabra pesada, con la pintura roja pelada.",
                                              paraQue = "Abre candados sin la clave… pero se oye en todo el piso. Ocupa las dos manos.",
                                              tecla = "[R] forzar, mirando un candado" },

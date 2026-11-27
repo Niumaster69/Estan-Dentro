@@ -87,11 +87,17 @@ namespace EstanDentro.Stress
             return sum < darknessIntensityThreshold;
         }
 
+        private EstanDentro.Interaction.Flashlight linterna;
+        private float avisoEn = -999f;
+
         private void TickFear()
         {
             darknessTimer += Time.deltaTime;
             if (darknessTimer < startAfterSeconds) return;
             if (StressSystem.Instance == null) return;
+            linterna = EstanDentro.Interaction.Flashlight.Buscar();
+            if (linterna != null && linterna.IsOn) return;                      // con la linterna prendida la oscuridad no asusta
+            AvisarLuz();
             if (maxStressPerEvent > 0f && stressAddedThisEvent >= maxStressPerEvent) return;
 
             float delta = stressRatePerSecond * Time.deltaTime;
@@ -99,6 +105,21 @@ namespace EstanDentro.Stress
                 delta = Mathf.Min(delta, maxStressPerEvent - stressAddedThisEvent);
             StressSystem.Instance.Add(delta);
             stressAddedThisEvent += delta;
+        }
+
+        /// <summary>Le dice al jugador por qué sube el estrés y qué hacer (cada 45 s como mucho).</summary>
+        private void AvisarLuz()
+        {
+            if (Time.time - avisoEn < 45f) return;
+            avisoEn = Time.time;
+            var inv = EstanDentro.Inventory.Inventory.Instance;
+            if (inv != null && inv.HasItem("linterna"))
+            {
+                EstanDentro.UI.GuiaTeclas.Recordar("F", "Prende la linterna: la oscuridad te sube el estrés");
+                EstanDentro.Colegio.Concentrarse.PaConEco("pa_oscuro");
+            }
+            else
+                EstanDentro.UI.ObjectiveHUD.Notify("Está muy oscuro… el miedo me sube. Necesito una luz.", 4f);
         }
 
         /// <summary>Inicia el momento de miedo manualmente. Wirear desde UnityEvent del puzzle.</summary>

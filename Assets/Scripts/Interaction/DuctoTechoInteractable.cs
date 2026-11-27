@@ -674,10 +674,13 @@ namespace EstanDentro.Interaction
 
         // ---------- prompt UI ----------
 
+        private string TextoPrompt() => EstanDentro.UI.TipoMando.UsandoMando ? "Mira arriba [X]" : promptText.Replace(" / [Cross]", "");
+
         private void ShowPrompt(bool show)
         {
             if (promptCanvas == null) BuildPromptOverlay();
             if (promptCanvas == null) return;
+            if (show && promptTextUI != null) promptTextUI.text = TextoPrompt();
             if (promptCanvas.gameObject.activeSelf != show)
                 promptCanvas.gameObject.SetActive(show);
         }
@@ -716,7 +719,7 @@ namespace EstanDentro.Interaction
             textRT.offsetMin = Vector2.zero; textRT.offsetMax = Vector2.zero;
             promptTextUI = textGo.AddComponent<Text>();
             promptTextUI.font = GetBodyFont();
-            promptTextUI.text = promptText;
+            promptTextUI.text = TextoPrompt();
             promptTextUI.alignment = TextAnchor.MiddleCenter;
             promptTextUI.fontSize = 22;
             promptTextUI.fontStyle = FontStyle.Bold;

@@ -31,7 +31,7 @@ namespace EstanDentro.Mente
             var aguante = FindAnyObjectByType<Stress.Aguante>(); if (aguante) aguante.enabled = false;   // que la oscuridad no meta su viñeta
             var cam = Camera.main.transform;
             cam.parent.rotation = Quaternion.Euler(0f, cam.parent.eulerAngles.y + 150f, 0f);              // mirar hacia el salón
-            var lin = FindAnyObjectByType<Interaction.Flashlight>(); if (lin) { lin.Unlock(); lin.SetEnabled(true); }
+            var lin = FindAnyObjectByType<Interaction.Flashlight>(); if (lin) { Inventory.Inventory.Instance?.DarSinTarjeta("linterna", "Linterna"); lin.Unlock(); lin.SetEnabled(true); }
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Foto("0_normal");
             ControlMente.Recuerdo(null, "_prueba");

@@ -37,7 +37,8 @@ namespace EstanDentro.Interaction
 
         private void Update()
         {
-            if (sourceCamera == null) sourceCamera = Camera.main;
+            // en el ducto la cámara del colegio queda dormida: se usa la del Mateo que esté activo
+            if (sourceCamera == null || !sourceCamera.isActiveAndEnabled) { sourceCamera = Camera.main; jugador = null; }
             if (sourceCamera == null) return;
             // Si hay un overlay modal activo (notas, ajustes, breathing minigame, etc),
             // no resolver target ni procesar input para evitar interacciones de mundo.

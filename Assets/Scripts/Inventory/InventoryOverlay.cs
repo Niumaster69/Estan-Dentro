@@ -117,9 +117,10 @@ namespace EstanDentro.Inventory
             if (!EstaAbierto) return;
             if (consumir) { consumir = false; return; }
             var kb = Keyboard.current; var gp = Gamepad.current; var ms = Mouse.current;
+            if (pie) pie.text = TextoPie();
 
             bool cerrar = (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || (tab == Tab.Mapa && kb.mKey.wasPressedThisFrame)))
-                       || (gp != null && (gp.buttonEast.wasPressedThisFrame || gp.selectButton.wasPressedThisFrame));
+                       || (gp != null && (gp.buttonEast.wasPressedThisFrame || gp.selectButton.wasPressedThisFrame || (modoNuevo && gp.buttonSouth.wasPressedThisFrame)));
             if (cerrar) { Close(); return; }
 
             int n = filas.Count;
@@ -175,7 +176,6 @@ namespace EstanDentro.Inventory
             var inv = Inventory.Instance; if (inv == null) return r;
             foreach (var x in inv.CarriedItems) if (!Inventory.VaAlBolsillo(x.id) && x.enMano) r.Add(x);
             foreach (var x in inv.CarriedItems) if (!Inventory.VaAlBolsillo(x.id) && !x.enMano) r.Add(x);
-            foreach (var x in inv.CarriedItems) if (Inventory.VaAlBolsillo(x.id)) r.Add(x);
             return r;
         }
 
@@ -195,11 +195,17 @@ namespace EstanDentro.Inventory
                 case Tab.Misiones: PaginaObjetivos(); break;
                 case Tab.Mapa: PaginaMapa(); break;
             }
-            pie.text = modoNuevo ? "[E] seguir          [I] mochila"
-                     : tab == Tab.Items ? "W/S elegir     Espacio mano ⇄ mochila     G soltar     Tab pestaña     I cerrar"
-                     : tab == Tab.Mapa ? (Colegio.Exploracion.Activo ? "A/D piso     W/S o clic sala     Espacio ir allí     Tab pestaña     M cerrar"
-                                                                  : "A/D piso     W/S sala     Tab pestaña     M cerrar")
-                     : "W/S elegir     Tab pestaña     I cerrar";
+            pie.text = TextoPie();
+        }
+
+        string TextoPie()
+        {
+            bool m = TipoMando.UsandoMando;
+            return modoNuevo ? (m ? "[X] seguir          [Create] mochila" : "[E] seguir          [I] mochila")
+                     : tab == Tab.Items ? (m ? "↑/↓ elegir     Triángulo mano ⇄ mochila     Cuadrado soltar     R1 pestaña     Create cerrar" : "W/S elegir     Espacio mano ⇄ mochila     G soltar     Tab pestaña     I cerrar")
+                     : tab == Tab.Mapa ? (Colegio.Exploracion.Activo ? (m ? "←/→ piso     ↑/↓ sala     X ir allí     R1 pestaña     Círculo cerrar" : "A/D piso     W/S o clic sala     Espacio ir allí     Tab pestaña     M cerrar")
+                                                                  : (m ? "←/→ piso     ↑/↓ sala     R1 pestaña     Círculo cerrar" : "A/D piso     W/S sala     Tab pestaña     M cerrar"))
+                     : (m ? "↑/↓ elegir     R1 pestaña     Create cerrar" : "W/S elegir     Tab pestaña     I cerrar");
         }
 
         void PaginaObjetos()
@@ -211,7 +217,7 @@ namespace EstanDentro.Inventory
             if (inv == null || lista.Count == 0)
             {
                 Texto(contIzq, "Tengo las manos vacías.", 28, tintaSuave, new Vector2(0, y), 640, TextAnchor.MiddleLeft);
-                Texto(contDer, "Lo que recojas aparece aquí:\nlo que tengo en las manos,\nlo que guardé en la mochila\ny lo del bolsillo.", 26, tintaSuave, new Vector2(0, 120), 600, TextAnchor.MiddleLeft);
+                Texto(contDer, "Lo que recojas aparece aquí:\nlo que tengo en las manos\ny lo que guardé en la mochila.", 26, tintaSuave, new Vector2(0, 120), 600, TextAnchor.MiddleLeft);
                 return;
             }
             int idx = 0;
@@ -236,7 +242,6 @@ namespace EstanDentro.Inventory
             if (inv.TieneMochila) Seccion($"EN LA MOCHILA  {inv.MochilaOcupada}/{Inventory.EspaciosMochila}", x => !Inventory.VaAlBolsillo(x.id) && !x.enMano, "(vacía)");
             else { Texto(contIzq, "SIN MOCHILA", 22, rojo, new Vector2(0, y), 640, TextAnchor.MiddleLeft); y -= 40f;
                    Texto(contIzq, "    (la mía debe estar en el salón)", 24, tintaSuave, new Vector2(0, y), 640, TextAnchor.MiddleLeft); y -= 54f; }
-            if (lista.Exists(x => Inventory.VaAlBolsillo(x.id))) Seccion("EN EL BOLSILLO", x => Inventory.VaAlBolsillo(x.id), "");
 
             // hoja derecha: el objeto elegido
             sel = Mathf.Clamp(sel, 0, lista.Count - 1);
@@ -262,8 +267,8 @@ namespace EstanDentro.Inventory
             Texto(contDer, obj.displayName.ToUpper(), 38, tinta, new Vector2(0, yd), 620, TextAnchor.MiddleLeft); yd -= 62f;
             var q = Texto(contDer, ficha.queEs, 25, tintaSuave, new Vector2(0, yd - 18f), 620, TextAnchor.UpperLeft); yd -= 92f;
             var u = Texto(contDer, ficha.paraQue, 26, rojo, new Vector2(0, yd - 18f), 620, TextAnchor.UpperLeft); yd -= 118f;
-            if (!string.IsNullOrEmpty(ficha.tecla)) { Texto(contDer, ficha.tecla, 24, tinta, new Vector2(0, yd), 620, TextAnchor.MiddleLeft); yd -= 44f; }
-            string donde = Inventory.VaAlBolsillo(obj.id) ? "En el bolsillo." : obj.enMano ? "Lo tengo en la mano." : "Está guardado en la mochila.";
+            if (!string.IsNullOrEmpty(ficha.TeclaVisible)) { Texto(contDer, ficha.TeclaVisible, 24, tinta, new Vector2(0, yd), 620, TextAnchor.MiddleLeft); yd -= 44f; }
+            string donde = Inventory.VaAlBolsillo(obj.id) ? "Está en mi cuaderno (Notas)." : obj.enMano ? "Lo tengo en la mano." : "Está guardado en la mochila.";
             if (!Inventory.VaAlBolsillo(obj.id))
                 donde += obj.enMano ? (inv.TieneMochila ? "   [Espacio] guardar en la mochila" : "") : "   [Espacio] sacarlo a la mano";
             Texto(contDer, donde, 22, tintaSuave, new Vector2(0, yd), 620, TextAnchor.MiddleLeft);

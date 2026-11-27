@@ -140,6 +140,7 @@ namespace EstanDentro.Interaction
                 || (gp != null && gp.buttonSouth.wasPressedThisFrame)) Probar();
 
             if (failHasta > 0f && Time.unscaledTime >= failHasta) { failHasta = 0f; Refrescar(); }
+            else if (failHasta <= 0f && estado && estado.text != TextoAyuda()) estado.text = TextoAyuda();
         }
 
         static readonly Key[] Digitos = { Key.Digit0, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
@@ -170,6 +171,8 @@ namespace EstanDentro.Interaction
             raiz.anchoredPosition = p0;
         }
 
+        static string TextoAyuda() => EstanDentro.UI.TipoMando.UsandoMando ? "←/→  cambiar rueda      ↑/↓  girar      X  probar      Círculo  salir" : "A / D  cambiar rueda      W / S  o rueda del mouse  girar      Enter  probar      Esc  salir";
+
         void Refrescar()
         {
             for (int i = 0; i < valores.Length; i++)
@@ -179,7 +182,7 @@ namespace EstanDentro.Interaction
                 siguiente[i].text = ((valores[i] + 1) % 10).ToString();
                 marcos[i].color = i == sel ? ambar : new Color(0, 0, 0, 0);
             }
-            if (failHasta <= 0f) { estado.color = crema; estado.text = "A / D  cambiar rueda      W / S  o rueda del mouse  girar      Enter  probar      Esc  salir"; }
+            if (failHasta <= 0f) { estado.color = crema; estado.text = TextoAyuda(); }
         }
 
         // ------------------------------------------------------------------ dibujo

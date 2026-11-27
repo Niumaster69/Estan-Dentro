@@ -46,6 +46,8 @@ namespace EstanDentro.Colegio
         float listoEn, t, aTiempo, total, sinQ, rojo;
         int ciclosSesion;
         bool qAntes, saludo;
+        bool porMando, escuchando, l2Antes;   // con el control: L2 + micrófono + gatillo adaptativo (RespiracionMando)
+        float avisoEn = -999f;
         AudioSource respiro;
         AudioClip vozInicio, vozCuatro, vozSosten;
         static float vozInicioEn = -999f;
@@ -83,16 +85,26 @@ namespace EstanDentro.Colegio
             if (!jugador) jugador = GetComponentInParent<Player.PlayerController>();
             var kb = Keyboard.current; var gp = Gamepad.current;
             bool puede = !OverlayBlocker.IsBlocking && Time.timeScale > 0f && Escondite.Actual == null;   // escondido, Q es aguantar el aire
-            bool q = puede && ((kb != null && kb.qKey.isPressed) || (gp != null && gp.leftShoulder.isPressed) || SimularQ);
+            bool q = puede && ((kb != null && kb.qKey.isPressed) || SimularQ);
+            bool l2 = puede && gp != null && Breathing.RespiracionMando.Apretado;
 
             if (!Respirando)
             {
-                if (q && !qAntes) Empezar();
-                qAntes = q;
+                if (q && !qAntes) Empezar(false);
+                else if (l2 && !l2Antes) Empezar(true);
+                else if (puede && EstresAlto() && Time.time - avisoEn > 60f)
+                { avisoEn = Time.time; GuiaTeclas.Recordar("Q", "Respira para bajar el estrés"); PaConEco("pa_respira_estres"); }
+                qAntes = q; l2Antes = l2;
                 return;
             }
-            qAntes = q;
+            qAntes = q; l2Antes = l2;
             if (!puede) { Dibujar(); return; }                                  // pausa, nota abierta…: la guía se queda quieta
+            if (escuchando)                                                     // medio segundo: el micrófono oye el ambiente
+            {
+                if (Breathing.RespiracionMando.Escuchar()) escuchando = false;
+                Dibujar(); fase.text = "ESCUCHANDO…";
+                return;
+            }
 
             float dt = Time.deltaTime;
             Fase antes = FaseDe(t);
@@ -102,22 +114,40 @@ namespace EstanDentro.Colegio
             if (f != antes) { AlEntrar(f); if (f == Fase.Inhala) sinQ = 0f; }       // al volver a inhalar se cuenta de nuevo
 
             // ¿va a tiempo? Inhala y sostén = Q mantenida; exhala = Q suelta (o soplar al micrófono)
-            bool bien = f == Fase.Exhala ? (!q || MicExhalando()) : q;
+            bool soplo = MicExhalando();
+            var fm = (Breathing.RespiracionMando.Fase)(int)f;
+            if (porMando) Breathing.RespiracionMando.Guiar(fm, Avance(f));
+            bool bien = porMando ? Breathing.RespiracionMando.Bien(fm, Avance(f)) : f == Fase.Exhala ? (!q || soplo) : q;
             total += dt; if (bien) aTiempo += dt;
             var estres = Stress.StressSystem.Instance;
             if (estres != null) estres.AddSilencioso(bien ? -bajaPorSegundo * dt : subeADestiempo * dt);
             rojo = bien ? Mathf.Max(0f, rojo - dt * 3f) : Mathf.Min(1f, rojo + dt * 4f);
 
             // se acaba la respiración si en la inhalación Q no se mantiene (no volvió a inhalar, o la soltó a mitad)
-            sinQ = q ? 0f : sinQ + dt;
+            bool aprieta = porMando ? Breathing.RespiracionMando.L2 > 0.08f : q;
+            sinQ = aprieta ? 0f : sinQ + dt;
             if (f == Fase.Inhala && sinQ > esperaFin) { Terminar(); return; }
 
-            if (q) GuiaTeclas.Usada("Q");
+            if (aprieta) GuiaTeclas.Usada("Q");
             Dibujar();
         }
 
-        void Empezar()
+        /// <summary>Pa desde el recuerdo (con eco): la voz de Resources/Voces/Respirar/&lt;nombre&gt;, si existe.</summary>
+        public static void PaConEco(string nombre)
         {
+            var clip = Resources.Load<AudioClip>("Voces/Respirar/" + nombre);
+            var c = Camera.main;
+            if (clip && c) Audio.Voz.Sonar(clip, c.transform.position, Audio.Voz.Lugar.Recuerdo, 0.9f);
+        }
+
+        static bool EstresAlto() { var e = Stress.StressSystem.Instance; return e != null && e.Normalized >= 0.4f; }
+
+        float Avance(Fase f) => f == Fase.Inhala ? t / inhala : f == Fase.Sostiene ? (t - inhala) / sostiene : (t - inhala - sostiene) / exhala;
+
+        void Empezar(bool mando)
+        {
+            porMando = mando; escuchando = mando;
+            if (mando) Breathing.RespiracionMando.EmpezarEscucha();
             Respirando = true; t = 0f; aTiempo = 0f; total = 0f; sinQ = 0f; rojo = 0f; ciclosSesion = 0;
             Frenar(true);
             Respirar(true);
@@ -132,6 +162,8 @@ namespace EstanDentro.Colegio
         {
             if (!Respirando) return;
             Respirando = false;
+            if (porMando) Breathing.RespiracionMando.Terminar();
+            porMando = escuchando = false;
             Frenar(false);
             Respirar(false);
             if (lienzo) lienzo.enabled = false;
@@ -145,7 +177,11 @@ namespace EstanDentro.Colegio
             {
                 case Fase.Inhala: if (vozCuatro) Decir(vozCuatro, "Cuatro…"); else Sub("Cuatro…"); break;
                 case Fase.Sostiene: if (vozSosten) Decir(vozSosten, "sostén…"); else Sub("sostén…"); break;
-                case Fase.Exhala: Sub("…y suelta despacio. Seis."); break;
+                case Fase.Exhala:
+                    var suspira = porMando ? Resources.Load<AudioClip>("Voces/Respirar/pa_suspira") : null;
+                    if (suspira) Decir(suspira, "…y suspira, mijo. Bota todo el aire. Seis.");
+                    else Sub(porMando ? "…y suspira, bota todo el aire. Seis." : "…y suelta despacio. Seis.");
+                    break;
             }
         }
 

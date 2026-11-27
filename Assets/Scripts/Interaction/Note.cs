@@ -51,7 +51,7 @@ namespace EstanDentro.Interaction
             var inv0 = Inventory.Inventory.Instance;
             if (inv0 != null && inv0.YaLeida(noteTitle))
             {
-                ObjectiveHUD.Notify("Ya leí esta nota: " + Resumen(noteText) + "  (está en mi cuaderno, [Tab])", 4f);
+                ObjectiveHUD.Notify("Ya leí esta nota: " + Resumen(noteText) + "  (está en mi cuaderno, [" + (TipoMando.UsandoMando ? "R1" : "Tab") + "])", 4f);
                 return;
             }
             if (Inventory.Inventory.Instance != null)

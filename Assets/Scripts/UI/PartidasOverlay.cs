@@ -105,6 +105,7 @@ namespace EstanDentro.UI
         {
             if (canvas == null || !canvas.gameObject.activeSelf) return;
             if (consumeInputThisFrame) { consumeInputThisFrame = false; return; }
+            if (backHint != null) backHint.text = TipoMando.UsandoMando ? "[Círculo] para volver" : "[Esc] para volver";
 
             // Esc (teclado) o Circle/B (gamepad) = volver al menu
             var kb = Keyboard.current;
@@ -520,7 +521,7 @@ namespace EstanDentro.UI
             lbl.raycastTarget = false;
 
             // Hint debajo del boton: [Esc] tambien cierra
-            MakeText(panel, "BackHint", "[Esc] / [Circle] para volver", 14, FontStyle.Italic,
+            backHint = MakeText(panel, "BackHint", "[Esc] para volver", 14, FontStyle.Italic,
                 new Color(textColor.r, textColor.g, textColor.b, 0.5f),
                 new Vector2(0f, -395f), new Vector2(500f, 24f));
         }
@@ -561,6 +562,8 @@ namespace EstanDentro.UI
             lbl.raycastTarget = false;
             return btn;
         }
+
+        private Text backHint;
 
         private Text MakeText(Transform parent, string name, string content, int size, FontStyle style, Color color, Vector2 pos, Vector2 size2)
         {

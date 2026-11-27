@@ -37,10 +37,16 @@ namespace EstanDentro.Breathing
 
         private void Awake()
         {
-            if (Instance != null && Instance != this) { Destroy(this); return; }
-            Instance = this;
             readBuffer = new float[rmsWindow];
+            // si el que había está dormido (el colegio mientras se está en el ducto), este toma el relevo
+            if (Instance != null && Instance != this && Instance.isActiveAndEnabled) { Destroy(this); return; }
+            Instance = this;
             if (logDevicesOnStart) LogDevices();
+        }
+
+        private void OnEnable()
+        {
+            if (Instance == null || (Instance != this && !Instance.isActiveAndEnabled)) Instance = this;
         }
 
         private void LogDevices()

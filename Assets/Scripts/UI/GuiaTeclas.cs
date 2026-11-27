@@ -15,7 +15,7 @@ namespace EstanDentro.UI
         static GuiaTeclas inst;
         static readonly HashSet<string> vistas = new HashSet<string>();
         GameObject junto, abajo; Text juntoLetra, juntoTexto, abajoLetra, abajoTexto;
-        string teclaAbajo; float hastaAbajo;
+        string teclaAbajo, juntoTecla; float hastaAbajo;
         readonly Queue<(string tecla, string texto)> fila = new Queue<(string, string)>();
 
         static GuiaTeclas Inst
@@ -34,7 +34,7 @@ namespace EstanDentro.UI
             if (tecla == null && !inst) return;
             var g = Inst; bool ver = tecla != null;
             if (g.junto.activeSelf != ver) g.junto.SetActive(ver);
-            if (ver) { g.juntoLetra.text = tecla; g.juntoTexto.text = accion; Ajustar(g.junto, g.juntoLetra, g.juntoTexto); }
+            if (ver) { g.juntoTecla = tecla; g.juntoLetra.text = TipoMando.Etiqueta(tecla); g.juntoTexto.text = accion; Ajustar(g.junto, g.juntoLetra, g.juntoTexto); }
         }
 
         /// <summary>La primera vez que se puede usar una tecla: aviso fijo abajo hasta que la usa.</summary>
@@ -42,6 +42,15 @@ namespace EstanDentro.UI
         {
             if (!vistas.Add(tecla + "|" + texto)) return;
             Inst.fila.Enqueue((tecla, texto));
+        }
+
+        /// <summary>Recordatorio que puede repetirse (p. ej. respirar cuando el estrés está alto). No se apila si ya está en pantalla.</summary>
+        public static void Recordar(string tecla, string texto)
+        {
+            var g = Inst;
+            if (g.teclaAbajo == tecla) return;
+            foreach (var x in g.fila) if (x.tecla == tecla) return;
+            g.fila.Enqueue((tecla, texto));
         }
 
         /// <summary>Avisar que el jugador ya usó esa tecla (quita el aviso si es el que está).</summary>
@@ -58,10 +67,18 @@ namespace EstanDentro.UI
             if (teclaAbajo == null && fila.Count > 0 && !bloqueado)
             {
                 var (t, x) = fila.Dequeue(); teclaAbajo = t; hastaAbajo = Time.unscaledTime + 12f;
-                abajoLetra.text = t; abajoTexto.text = x; Ajustar(abajo, abajoLetra, abajoTexto); abajo.SetActive(true);
+                abajoLetra.text = TipoMando.Etiqueta(t); abajoTexto.text = x; Ajustar(abajo, abajoLetra, abajoTexto); abajo.SetActive(true);
             }
             if (abajo.activeSelf == bloqueado && teclaAbajo != null) abajo.SetActive(!bloqueado);
             if (bloqueado && junto.activeSelf) junto.SetActive(false);
+            if (TipoMando.Actualizar()) Retraducir();
+        }
+
+        /// <summary>Pasó de teclado a control (o al revés): cambia lo que dice la cajita.</summary>
+        void Retraducir()
+        {
+            if (juntoTecla != null) { juntoLetra.text = TipoMando.Etiqueta(juntoTecla); Ajustar(junto, juntoLetra, juntoTexto); }
+            if (teclaAbajo != null) { abajoLetra.text = TipoMando.Etiqueta(teclaAbajo); Ajustar(abajo, abajoLetra, abajoTexto); }
         }
 
         /// <summary>La cajita de la tecla se ensancha para teclas largas ("Tab", "Esc") y el texto se corre detrás.</summary>

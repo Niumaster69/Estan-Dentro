@@ -42,15 +42,30 @@ namespace EstanDentro.Interaction
         [Header("Pilas")]
         [SerializeField, Tooltip("Segundos encendida con un juego de pilas nuevo.")]
         private float duracionPilas = 240f;
-        private float carga = 1f;
+        private static float carga = 1f;          // una sola pila: la linterna del colegio y la del ducto son la misma
+        public static void PilasNuevas() => carga = 1f;
         private float intensidadBase;
         /// <summary>0..1 cuánto le queda a las pilas.</summary>
         public float Carga => carga;
         public bool Desbloqueada => unlocked;
         public bool Encendida => spotLight != null && spotLight.enabled;
 
+        /// <summary>La linterna que lleva Mateo. Si la escena trae otras (copias viejas), esas no hacen nada:
+        /// antes cada una tenía su pila y la barra de la mano mostraba una llena mientras la que alumbra estaba vacía.</summary>
+        public static Flashlight Principal { get; private set; }
+        public static Flashlight Buscar() => Principal ? Principal : FindAnyObjectByType<Flashlight>();
+
+        private void OnDestroy() { if (Principal == this) Principal = null; }
+
+        // al volver del ducto, la linterna del Mateo del colegio vuelve a ser la que manda
+        private void OnEnable()
+        {
+            if ((!Principal || !Principal.isActiveAndEnabled) && GetComponentInParent<EstanDentro.Player.PlayerController>(true) != null) Principal = this;
+        }
+
         private void Awake()
         {
+            if (GetComponentInParent<EstanDentro.Player.PlayerController>(true) != null) Principal = this;
             spotLight = GetComponent<Light>();
             if (applyDefaultLook) ApplyLook();
             intensidadBase = spotLight.intensity;
@@ -82,6 +97,7 @@ namespace EstanDentro.Interaction
 
         private void Update()
         {
+            if (Principal != null && Principal != this && Principal.isActiveAndEnabled) { if (spotLight.enabled) spotLight.enabled = false; return; }
             // Auto-unlock cuando el item este en Inventory (no requiere llamada manual a Unlock()).
             if (!unlocked
                 && !string.IsNullOrEmpty(requireInventoryItem)
@@ -89,6 +105,13 @@ namespace EstanDentro.Interaction
                 && Inventory.Inventory.Instance.HasItem(requireInventoryItem))
             {
                 unlocked = true;
+            }
+            // sin la linterna en el inventario (la soltó, o un evento la "desbloqueó" sin tenerla): ni luz ni modelo en la mano
+            if (unlocked && !string.IsNullOrEmpty(requireInventoryItem) && Inventory.Inventory.Instance != null
+                && !Inventory.Inventory.Instance.HasItem(requireInventoryItem))
+            {
+                Lock();
+                return;
             }
 
             if (unlocked != wasUnlocked)

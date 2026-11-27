@@ -135,7 +135,8 @@ namespace EstanDentro.Colegio
                 if (j && vista) { j.Teletransportar(vista.position); j.transform.rotation = vista.rotation; j.SetPitch(9f); }
                 if (musica) StartCoroutine(ApagarMusica(musica, 4.5f));
                 yield return efecto.Correr();
-                banda.color = Color.white;                                   // los textos van abajo, sobre la escena
+                if (VideoFinal.Existe("hospital_pa.mp4")) yield return VideoFinal.Reproducir("hospital_pa.mp4");   // Pa despierta (Unreal)
+                banda.color = Color.white;                                  // los textos van abajo, sobre la escena
                 linea.rectTransform.anchoredPosition = new Vector2(0f, -330f);
                 aviso.rectTransform.anchoredPosition = new Vector2(0f, -410f);
                 yield return new WaitForSeconds(2.5f);                       // dejar mirar el cuarto antes del primer texto
@@ -168,7 +169,7 @@ namespace EstanDentro.Colegio
             Concentrarse.YaInvito();
             linea.text = "<color=#d9b45a>Pa:</color> Respira conmigo, mijo.";
             yield return Fundir(linea, 0f, 1f, 1f);
-            aviso.text = "Mantén Q y respira con él";
+            aviso.text = EstanDentro.UI.TipoMando.UsandoMando ? "Aprieta L2 y respira con él" : "Mantén Q y respira con él";
             int base0 = Concentrarse.CiclosBuenos;
             float espera = 0f;
             while (Concentrarse.CiclosBuenos - base0 < 2 && espera < 60f)
